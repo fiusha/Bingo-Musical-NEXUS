@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bingo Musical</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Definición de la fuente Inter y el fondo azul principal */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1e3a8a; /* Fondo azul oscuro */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        /* Estilo base de la cuadrícula 3x3 */
+        #bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* Modificado a 3x3 */
+            grid-template-rows: repeat(3, 1fr);   /* Modificado a 3x3 */
+            gap: 4px; /* Aumentado el espacio entre celdas */
+            max-width: 400px; /* Reducido el tamaño máximo para 3x3 */
+            width: 100%;
+            aspect-ratio: 1 / 1; 
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            /* Nuevo: Borde muy oscuro en lugar de amarillo */
+            border: 4px solid #0f172a; 
+        }
+
+        /* Estilo de la celda */
+        .bingo-cell {
+            background-color: #f3f4f6; /* Gris claro/blanco para las celdas */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            font-size: 1.1rem; /* Tamaño de fuente ajustado para 3x3 */
+            font-weight: 700;
+            line-height: 1.1;
+            user-select: none;
+            border-radius: 4px;
+        }
+
+        /* Estilo al pasar el mouse */
+        .bingo-cell:hover:not(.marked) {
+            background-color: #e5e7eb;
+            transform: scale(1.03);
+        }
+
+        /* Estilo de la celda marcada (fijada) */
+        .bingo-cell.marked {
+            background-color: #34d399; /* Un color verde brillante para marcar */
+            position: relative;
+            transform: scale(1.0);
+            pointer-events: none; /* Deshabilita clics posteriores */
+            border: 1px solid #059669;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            /* Ocultar el texto interno al marcar */
+            color: transparent !important; 
+        }
+
+        /* Icono de marcado (check) */
+        .bingo-cell.marked::after {
+            content: '✓';
+            position: absolute;
+            font-size: 3rem; /* Tamaño grande del check */
+            color: white; /* Color blanco del check */
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+            animation: fadeIn 0.3s ease-out;
+            transform: scale(1.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.5); }
+            to { opacity: 1; transform: scale(1.5); }
+        }
+    </style>
+</head>
+<body class="bg-blue-800 text-white">
+
+    <header class="text-center my-6 md:my-10">
+        <!-- Título principal en blanco -->
+        <h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg">
+            BINGO MUSICAL
+        </h1>
+        <!-- Subtítulo "Servidor Proyecto NEXUS" ahora en azul claro (text-blue-200) -->
+        <p class="mt-2 text-2xl font-semibold text-blue-200">Servidor Proyecto NEXUS</p>
+        <!-- Instrucción de juego con color blanco -->
+        <p class="mt-4 text-lg text-white">Haz clic en la canción cuando suene para marcarla.</p>
+    </header>
+
+    <main id="bingo-grid" class="mb-10"></main>
+
+    <script>
+        // Lista de las 60 canciones únicas proporcionadas por el usuario.
+        const allSongs = [
+            "Waka Waka - Shakira",
+            "Esto es amor - Mon Laferte",
+            "Con la misma moneda - Karina",
+            "Con otra - Cazzu",
+            "Mi diosa - Ca7riel y Paco Amoroso",
+            "Amiga Traidora - Angela Leiva",
+            "Todos me miran - Gloria Trevi",
+            "Viuda Negra - Paco Amoroso",
+            "Tu misterioso alguien - Miranda",
+            "Arruinarse - Tan Bionica",
+            "Secreto de Amor - El Mariana",
+            "Mayonesa - Chocolate",
+            "Su Florcita - Agrupación Marilyn",
+            "Flores Amarillas - Floricienta",
+            "A dios le pido - Juanes",
+            "Torero - Chayanne",
+            "Ahora te puedes marchar - Luis Miguel",
+            "Mejor que vos - Lali",
+            "Mentirosa - Rafaga",
+            "No me arrepiento de este amor - Gilda",
+            "Nunca me faltes - Antonio Rios",
+            "Pega la vuelta - Grupo Sombras",
+            "Ya no vuelvas - Luck Ra, La K’onga, Ke Personajes",
+            "Llamadas extranas - Angela Leiva",
+            "Tu jardin con enanitos - Roze",
+            "Inocente - Roze",
+            "Ramen para dos - Maria Becerra",
+            "Un x100to - Grupo Frontera, Bad Bunny",
+            "La Gasolina - Daddy Yankee",
+            "Las divinas - Patito Feo",
+            "Bizarrap Sesión 36 con Nathy Peluso",
+            "Avanti Morocha - Los caballeros de la quema",
+            "Vasos Vacíos - Los Fabulosos Cadillacs",
+            "Cae el Sol - Airbag",
+            "Mirenla - Ciro y los Persas",
+            "Limon y Sal - Julieta Venegas",
+            "Te quiero tanto, no me preguntes más - Sergio Denis",
+            "Lloviendo Estrellas - Cristian Castro",
+            "Yo no me quiero casar, y ud? - TURF",
+            "Loba - Shakira",
+            "De música ligera - Soda Stereo",
+            "Crimen - Gustavo Cerati",
+            "A veces vuelvo - Catupecu machu",
+            "El Fantasma - Arbol",
+            "El triunfador - Los Iracundos",
+            "Va cayendo una lagrima - Los Iracundos",
+            "Fruto - Milo J, Bizarrap",
+            "Por mil noches - Airbag",
+            "Tu falta de querer - Mon Laferte",
+            "Inolvidable - Reik",
+            "La muralla verde - Los enanitos verdes",
+            "Un osito de peluche de taiwan - Los autenticos decadentes",
+            "Yendo a la casa de damian - Cuarteto de Nos",
+            "El jefe gorgori es alto boton - El Barto",
+            "Minero - Rubius",
+            "Osito Gominola - Gummibar",
+            "Cunumi - Faraon Love Shady",
+            "Soy Guapo - Faraón Love Shady",
+            "Neverita - Bad Bunny",
+            "Voy buscando un travesti - MatycitoFlowBacan0"
+        ];
+
+        const GRID_SIZE = 3; // Tamaño del bingo: 3x3
+        const TOTAL_CELLS = GRID_SIZE * GRID_SIZE; // 9 celdas
+        
+        /**
+         * Función de utilidad para mezclar un array (Algoritmo de Fisher-Yates).
+         * Se usa para obtener una selección aleatoria.
+         * @param {Array<string>} array - Array de canciones a mezclar.
+         * @returns {Array<string>} - Array mezclado.
+         */
+        function shuffleArray(array) {
+            // Creamos una copia para no modificar la lista original
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // 1. Mezclamos la lista completa de las 60 canciones.
+        const allSongsShuffled = shuffleArray(allSongs);
+
+        // 2. Tomamos solo las primeras 9 canciones (que ahora son únicas y aleatorias) 
+        // para la cuadrícula 3x3.
+        const gameSongs = allSongsShuffled.slice(0, TOTAL_CELLS); 
+
+        // 3. La cuadrícula usará estas 9 canciones aleatorias.
+        const shuffledSongs = gameSongs; 
+
+
+        /**
+         * Manejador de clic para la celda de bingo.
+         * @param {Event} event - El evento de clic.
+         */
+        function handleCellClick(event) {
+            const cell = event.currentTarget;
+            // Si ya está marcado, no hacemos nada 
+            if (cell.classList.contains('marked')) {
+                return;
+            }
+            // Agrega la clase 'marked' para fijar el estado visual de bingo.
+            cell.classList.add('marked');
+            console.log(`Canción marcada: ${cell.querySelector('.song-title').textContent} (${cell.querySelector('.song-artist').textContent})`);
+        }
+
+        // 4. Renderizar la cuadrícula
+        const bingoGrid = document.getElementById('bingo-grid');
+
+        shuffledSongs.forEach((song, index) => {
+            const cell = document.createElement('div');
+            cell.classList.add('bingo-cell', 'rounded-lg', 'transition-all');
+            
+            // Separar la canción del artista por el guion ' - '
+            const parts = song.split(' - ');
+            const title = parts[0] || 'Título Desconocido';
+            // Si no hay guion, el artista será la segunda parte (vacía o el resto)
+            const artist = parts.length > 1 ? parts.slice(1).join(' - ') : 'Artista Desconocido'; 
+
+            // Aplicar colores distintos con etiquetas <span> y clases de Tailwind
+            cell.innerHTML = `
+                <div class="flex flex-col justify-center items-center p-1 leading-snug">
+                    <span class="song-title text-xl font-black text-indigo-700 leading-tight">${title}</span>
+                    <span class="song-artist text-sm font-medium text-gray-500 mt-1">(${artist})</span>
+                </div>
+            `;
+            
+            cell.dataset.index = index;
+            cell.addEventListener('click', handleCellClick);
+            bingoGrid.appendChild(cell);
+        });
+
+    </script>
+
+</body>
+</html>
